@@ -5,7 +5,7 @@ use log::debug;
 use crate::protocol::reader::Reader as ProtocolReader;
 use crate::{
     error::{Error, Result},
-    protocol::{DataMessage, DefinitionMessage, FileHeader},
+    protocol::{Data, DataField, DataMessage, DefinitionMessage, FileHeader, TIMESTAMP_FIELD_DEF_NUM},
 };
 
 pub struct Reader<T> {
@@ -14,6 +14,7 @@ pub struct Reader<T> {
     definitions: HashMap<u8, DefinitionMessage>,
     validate_crc: bool,
     eof: bool,
+    last_timestamp: Option<u32>,
 }
 
 impl<T: Read> Reader<T> {
@@ -24,6 +25,7 @@ impl<T: Read> Reader<T> {
             definitions: HashMap::new(),
             validate_crc: true,
             eof: false,
+            last_timestamp: None,
         }
     }
 
@@ -37,6 +39,13 @@ impl<T: Read> Reader<T> {
         };
 
         Ok(())
+    }
+
+    /// Computes the absolute timestamp from the last known timestamp and a 5-bit offset.
+    /// The offset replaces the lower 5 bits; if the result would go backwards, add 32 seconds.
+    fn apply_timestamp_offset(last_ts: u32, offset: u8) -> u32 {
+        let ts = (last_ts & !0x1Fu32) | (offset as u32);
+        if ts < last_ts { ts + 32 } else { ts }
     }
 
     pub fn data_messages(&mut self) -> DataMessageIterator<T> {
@@ -72,7 +81,22 @@ impl<T: Read> Reader<T> {
                 );
                 self.definitions.insert(def_record.local_mesg_num, def_record);
             } else if let Some(definition) = self.definitions.get(&record_header.local_mesg_num()) {
-                let data_record = self.reader.read_data_record_content(record_header, definition)?;
+                let mut data_record = self.reader.read_data_record_content(record_header, definition)?;
+
+                if record_header.is_compressed() {
+                    if let Some(last_ts) = self.last_timestamp {
+                        let offset = record_header.timestamp_offset();
+                        let ts = Self::apply_timestamp_offset(last_ts, offset);
+                        self.last_timestamp = Some(ts);
+                        data_record.fields.insert(TIMESTAMP_FIELD_DEF_NUM, DataField {
+                            field_def_num: TIMESTAMP_FIELD_DEF_NUM,
+                            data: Data::Uint32(ts),
+                        });
+                    }
+                } else if let Some(&Data::Uint32(ts)) = data_record.data(TIMESTAMP_FIELD_DEF_NUM) {
+                    self.last_timestamp = Some(ts);
+                }
+
                 return Ok(Some(data_record));
             } else {
                 Err(Error::MissingDefinition {
@@ -108,6 +132,68 @@ impl<'a, T: Read> Iterator for DataMessageIterator<'a, T> {
 mod test {
     use super::*;
     use std::io::Cursor;
+
+    fn fit_crc(data: &[u8]) -> u16 {
+        const CRC_TABLE: [u16; 16] = [
+            0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401, 0xA001, 0x6C00, 0x7800, 0xB401, 0x5000,
+            0x9C01, 0x8801, 0x4400,
+        ];
+        let mut crc: u16 = 0;
+        for &byte in data {
+            let tmp = CRC_TABLE[(crc & 0xF) as usize];
+            let mut c = (crc >> 4) & 0x0FFF;
+            c ^= tmp ^ CRC_TABLE[(byte & 0xF) as usize];
+            let tmp = CRC_TABLE[(c & 0xF) as usize];
+            c = (c >> 4) & 0x0FFF;
+            c ^= tmp ^ CRC_TABLE[((byte >> 4) & 0xF) as usize];
+            crc = c;
+        }
+        crc
+    }
+
+    #[test]
+    fn test_apply_timestamp_offset() {
+        type R = Reader<Cursor<Vec<u8>>>;
+        // Basic advance: 100 → (96 | 5) = 101
+        assert_eq!(R::apply_timestamp_offset(100, 5), 101);
+        // No rollover: 101 → (96 | 10) = 106
+        assert_eq!(R::apply_timestamp_offset(101, 10), 106);
+        // Rollover: 106 lower-5 = 10, offset 3 < 10 → (96 | 3) + 32 = 131
+        assert_eq!(R::apply_timestamp_offset(106, 3), 131);
+        // Same lower bits: no advance
+        assert_eq!(R::apply_timestamp_offset(100, 4), 100);
+    }
+
+    #[test]
+    fn test_compressed_timestamps() {
+        #[rustfmt::skip]
+        let mut bytes: Vec<u8> = vec![
+            // FIT header: header_size=14, data_size=27
+            0x0E, 0x10, 0x00, 0x00, 0x1B, 0x00, 0x00, 0x00, 0x2E, 0x46, 0x49, 0x54, 0x00, 0x00,
+            // Definition: local=0, global=20 (record), 1 field: 253/Uint32
+            0x40, 0x00, 0x00, 0x14, 0x00, 0x01, 0xFD, 0x04, 0x86,
+            // Normal data: local=0, timestamp=100
+            0x00, 0x64, 0x00, 0x00, 0x00,
+            // Redefine local=0: 1 field, 3/Uint8 (heart_rate)
+            0x40, 0x00, 0x00, 0x14, 0x00, 0x01, 0x03, 0x01, 0x02,
+            // Compressed: local=0, offset=5, heart_rate=80  →  ts=(96|5)=101
+            0x85, 0x50,
+            // Compressed: local=0, offset=10, heart_rate=81  →  ts=(96|10)=106
+            0x8A, 0x51,
+        ];
+        let crc = fit_crc(&bytes);
+        bytes.extend_from_slice(&crc.to_le_bytes());
+
+        let mut reader = Reader::from_reader(Cursor::new(bytes));
+        let messages: Vec<DataMessage> = reader.data_messages().collect::<Result<Vec<_>>>().unwrap();
+
+        assert_eq!(messages.len(), 3);
+        assert_eq!(messages[0].data(253), Some(&Data::Uint32(100)));
+        assert_eq!(messages[1].data(3), Some(&Data::Uint8(80)));
+        assert_eq!(messages[1].data(253), Some(&Data::Uint32(101)));
+        assert_eq!(messages[2].data(3), Some(&Data::Uint8(81)));
+        assert_eq!(messages[2].data(253), Some(&Data::Uint32(106)));
+    }
 
     #[test]
     fn test_read_file() {

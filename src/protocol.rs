@@ -4,6 +4,9 @@ use crate::byte_order::ByteOrder;
 use crate::profile::types::MesgNum;
 use std::collections::HashMap;
 
+/// Field definition number for the timestamp field, present in all timed messages.
+pub const TIMESTAMP_FIELD_DEF_NUM: u8 = 253;
+
 #[derive(Default, Debug)]
 pub struct FileHeader {
     pub header_size: u8,
@@ -67,6 +70,12 @@ impl RecordHeader {
         } else {
             self.0 & bits::record_header::LOCAL_MESSAGE_TYPE_BITS
         }
+    }
+
+    /// Returns the 5-bit timestamp offset for compressed timestamp records.
+    /// Only valid when `is_compressed()` is true.
+    pub fn timestamp_offset(&self) -> u8 {
+        self.0 & 0b00011111
     }
 }
 
