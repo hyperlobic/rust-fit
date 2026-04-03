@@ -1,7 +1,6 @@
 use anyhow::anyhow;
-use std::io::BufReader;
+use calamine::{open_workbook, RangeDeserializerBuilder, Reader, Xlsx};
 use std::mem;
-use std::{error::Error, fs::File};
 
 use serde::Deserialize;
 
@@ -55,18 +54,11 @@ pub struct FitTypeValue {
     pub comment: String,
 }
 
-pub fn read_types(path: &str) -> Result<Vec<FitTypeCsv>, Box<dyn Error>> {
-    let file = File::open(path)?;
-    let reader = BufReader::new(file);
-    let mut csv_reader = csv::Reader::from_reader(reader);
-
-    let mut records = vec![];
-
-    for result in csv_reader.deserialize() {
-        let record: FitTypeCsv = result?;
-        records.push(record);
-    }
-    Ok(records)
+pub fn read_types(path: &str) -> Result<Vec<FitTypeCsv>, Box<dyn std::error::Error>> {
+    let mut excel: Xlsx<_> = open_workbook(path)?;
+    let range = excel.worksheet_range("Types")?;
+    let iter = RangeDeserializerBuilder::new().from_range::<_, FitTypeCsv>(&range)?;
+    iter.collect::<Result<Vec<_>, _>>().map_err(Into::into)
 }
 
 pub fn convert_types(csv_types: &Vec<FitTypeCsv>) -> Result<Vec<FitType>, anyhow::Error> {

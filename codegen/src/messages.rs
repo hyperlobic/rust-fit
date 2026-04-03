@@ -27,8 +27,7 @@ pub struct MessageRow {
     pub example: Option<String>
 }
 
-pub fn read_messages() -> Result<Vec<MessageRow>, Box<dyn std::error::Error>> {
-    let path = "/home/mattb/code/fit-sdk/Profile.xlsx".to_string();
+pub fn read_messages(path: &str) -> Result<Vec<MessageRow>, Box<dyn std::error::Error>> {
     let mut excel: Xlsx<_> = open_workbook(path)?;
 
     let range = excel.worksheet_range("Messages")?;
