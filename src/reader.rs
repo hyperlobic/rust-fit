@@ -2,6 +2,7 @@ use std::{collections::HashMap, io::Read};
 
 use log::debug;
 
+use crate::profile::components::components_for_message;
 use crate::protocol::reader::Reader as ProtocolReader;
 use crate::{
     error::{Error, Result},
@@ -39,6 +40,65 @@ impl<T: Read> Reader<T> {
         };
 
         Ok(())
+    }
+
+    /// Extracts bit fields from a DataMessage and injects component-derived fields.
+    ///
+    /// For each field in the message that has component definitions, the raw integer
+    /// value is read, individual bit ranges are extracted, and the result is stored
+    /// under the target field def num (unless that field is already present).
+    fn expand_components(msg: &mut DataMessage, mesg_num: u16) {
+        let comps = components_for_message(mesg_num);
+        if comps.is_empty() {
+            return;
+        }
+
+        for comp in comps {
+            // Skip if the target field is already present.
+            if msg.fields.contains_key(&comp.target) {
+                continue;
+            }
+
+            // Read the raw u64 value from the source field.
+            let raw: Option<u64> = msg.fields.get(&comp.source).and_then(|f| match &f.data {
+                Data::Uint8(v) => Some(*v as u64),
+                Data::Sint8(v) => Some(*v as u8 as u64),
+                Data::Uint16(v) => Some(*v as u64),
+                Data::Sint16(v) => Some(*v as u16 as u64),
+                Data::Uint32(v) => Some(*v as u64),
+                Data::Sint32(v) => Some(*v as u32 as u64),
+                Data::Uint64(v) => Some(*v),
+                Data::Sint64(v) => Some(*v as u64),
+                Data::Enum(v) => Some(*v as u64),
+                Data::Byte(v) => Some(*v as u64),
+                Data::ByteArray(v) => {
+                    // Little-endian reassembly of up to 8 bytes.
+                    let mut acc = 0u64;
+                    for (i, b) in v.iter().take(8).enumerate() {
+                        acc |= (*b as u64) << (i * 8);
+                    }
+                    Some(acc)
+                }
+                _ => None,
+            });
+
+            let raw = match raw {
+                Some(r) => r,
+                None => continue,
+            };
+
+            let mask = if comp.bit_count >= 64 { u64::MAX } else { (1u64 << comp.bit_count) - 1 };
+            let extracted = (raw >> comp.bit_offset) & mask;
+
+            let data = match comp.target_type {
+                0 => Data::Uint8(extracted as u8),
+                1 => Data::Uint16(extracted as u16),
+                3 => Data::Uint64(extracted),
+                _ => Data::Uint32(extracted as u32),
+            };
+
+            msg.fields.insert(comp.target, DataField { field_def_num: comp.target, data });
+        }
     }
 
     /// Computes the absolute timestamp from the last known timestamp and a 5-bit offset.
@@ -82,6 +142,7 @@ impl<T: Read> Reader<T> {
                 self.definitions.insert(def_record.local_mesg_num, def_record);
             } else if let Some(definition) = self.definitions.get(&record_header.local_mesg_num()) {
                 let mut data_record = self.reader.read_data_record_content(record_header, definition)?;
+                Self::expand_components(&mut data_record, definition.global_mesg_num);
 
                 if record_header.is_compressed() {
                     if let Some(last_ts) = self.last_timestamp {
@@ -149,6 +210,75 @@ mod test {
             crc = c;
         }
         crc
+    }
+
+    /// Builds a minimal FIT file with a single record-message data record containing
+    /// `compressed_speed_distance` (field 8) set to the given 3-byte packed value.
+    /// Returns the parsed DataMessage.
+    fn make_fit_with_csd(packed: [u8; 3]) -> DataMessage {
+        #[rustfmt::skip]
+        let mut bytes: Vec<u8> = vec![
+            // FIT header (14 bytes), data_size filled in below
+            0x0E, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2E, 0x46, 0x49, 0x54, 0x00, 0x00,
+            // Definition: local=0, global=20 (record), 1 field: def_num=8, size=3, base=Byte(0x0D)
+            0x40, 0x00, 0x00, 0x14, 0x00, 0x01, 0x08, 0x03, 0x0D,
+        ];
+        // Data record: local=0, 3 bytes of packed data
+        bytes.push(0x00);
+        bytes.extend_from_slice(&packed);
+
+        // Patch data_size (bytes 4..8, little-endian): total payload minus header = bytes.len() - 14
+        let data_size = (bytes.len() - 14) as u32;
+        bytes[4..8].copy_from_slice(&data_size.to_le_bytes());
+
+        let crc = fit_crc(&bytes);
+        bytes.extend_from_slice(&crc.to_le_bytes());
+
+        let mut reader = Reader::from_reader(Cursor::new(bytes));
+        reader.data_messages().next().unwrap().unwrap()
+    }
+
+    #[test]
+    fn test_component_expansion_compressed_speed_distance() {
+        // Pack speed=0x123 (291) in bits 0-11, distance=0x456 (1110) in bits 12-23.
+        // Byte layout (little-endian): bits 0-7 in byte0, bits 8-15 in byte1, bits 16-23 in byte2.
+        // raw = 0x456_123 = 0x00456123
+        // byte0 = 0x23, byte1 = 0x61 (0x12 | (0x45<<4 & 0xF0) = 0x12 | 0x60 = 0x61 ? let me compute carefully)
+        // 0x456123: byte0=0x23, byte1=0x61, byte2=0x45
+        let msg = make_fit_with_csd([0x23, 0x61, 0x45]);
+
+        // field 8 (compressed_speed_distance) must still be present
+        assert!(msg.data(8).is_some());
+        // field 6 (speed) = bits 0-11 = 0x123 = 291, stored as Uint16
+        assert_eq!(msg.data(6), Some(&Data::Uint16(0x123)));
+        // field 5 (distance) = bits 12-23 = 0x456 = 1110, stored as Uint32
+        assert_eq!(msg.data(5), Some(&Data::Uint32(0x456)));
+    }
+
+    #[test]
+    fn test_component_does_not_overwrite_direct_field() {
+        // Build a record message with both field 6 (speed, Uint16) and field 8 (compressed_speed_distance).
+        // The direct field 6 should win; expand_components must not replace it.
+        #[rustfmt::skip]
+        let mut bytes: Vec<u8> = vec![
+            0x0E, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2E, 0x46, 0x49, 0x54, 0x00, 0x00,
+            // Definition: local=0, global=20, 2 fields: def6/Uint16, def8/ByteArray(3)
+            0x40, 0x00, 0x00, 0x14, 0x00, 0x02,
+            0x06, 0x02, 0x84,  // speed: Uint16
+            0x08, 0x03, 0x0D,  // compressed_speed_distance: Byte[3]
+            // Data: speed=999 (0x03E7), csd=[0x23,0x61,0x45] (would give speed=0x123=291)
+            0x00, 0xE7, 0x03, 0x23, 0x61, 0x45,
+        ];
+        let data_size = (bytes.len() - 14) as u32;
+        bytes[4..8].copy_from_slice(&data_size.to_le_bytes());
+        let crc = fit_crc(&bytes);
+        bytes.extend_from_slice(&crc.to_le_bytes());
+
+        let mut reader = Reader::from_reader(Cursor::new(bytes));
+        let msg = reader.data_messages().next().unwrap().unwrap();
+
+        // Direct field 6 = 999 must not be overwritten by component (291).
+        assert_eq!(msg.data(6), Some(&Data::Uint16(999)));
     }
 
     #[test]

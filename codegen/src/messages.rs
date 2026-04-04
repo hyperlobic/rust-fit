@@ -11,12 +11,19 @@ pub struct MessageRow {
     pub field_name: Option<String>,
     #[serde(rename = "Field Type")]
     pub field_type: Option<String>,
+    #[serde(rename = "Array")]
     pub array: Option<String>,
+    #[serde(rename = "Components")]
     pub components: Option<String>,
-    pub scale: Option<u32>,
-    pub offset: Option<i32>,
+    #[serde(rename = "Scale")]
+    pub scale: Option<String>,
+    #[serde(rename = "Offset")]
+    pub offset: Option<String>,
+    #[serde(rename = "Units")]
     pub units: Option<String>,
+    #[serde(rename = "Bits")]
     pub bits: Option<String>,
+    #[serde(rename = "Accumulate")]
     pub accumulate: Option<String>,
     #[serde(rename = "Ref Field Name")]
     pub ref_field_name: Option<String>,

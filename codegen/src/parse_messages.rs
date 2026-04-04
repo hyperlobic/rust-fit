@@ -1,20 +1,62 @@
 use crate::messages::MessageRow;
 
+/// One component target within a field's component list.
+#[derive(Debug, Clone)]
+pub struct ComponentEntry {
+    /// Name of the target field that receives these bits.
+    pub target_field_name: String,
+    /// Number of bits contributed to the target field.
+    pub bit_count: u8,
+    /// Bit offset within the source field's raw value (LSB = 0).
+    pub bit_offset: u8,
+}
+
 #[derive(Debug)]
 pub struct FitFieldDef {
     pub field_def_num: u8,
     pub name: String,
     pub field_type: String,
     pub is_array: bool,
-    pub scale: Option<u32>,
-    pub offset: Option<i32>,
+    pub scale: Option<String>,
+    pub offset: Option<String>,
     pub units: Option<String>,
+    /// Component bit-fields packed into this field (empty if none).
+    pub components: Vec<ComponentEntry>,
 }
 
 #[derive(Debug)]
 pub struct FitMessageDef {
     pub name: String,
     pub fields: Vec<FitFieldDef>,
+}
+
+/// Parses "comp1,comp2" and "12,12" strings into ComponentEntry list.
+fn parse_components(components_str: &str, bits_str: &str) -> Vec<ComponentEntry> {
+    let names: Vec<&str> = components_str.split(',').map(str::trim).collect();
+    let bit_counts: Vec<u8> = bits_str
+        .split(',')
+        .map(str::trim)
+        .filter_map(|s| s.parse::<u8>().ok())
+        .collect();
+
+    if names.len() != bit_counts.len() {
+        return vec![];
+    }
+
+    let mut offset = 0u8;
+    names
+        .into_iter()
+        .zip(bit_counts)
+        .map(|(name, bits)| {
+            let entry = ComponentEntry {
+                target_field_name: name.to_string(),
+                bit_count: bits,
+                bit_offset: offset,
+            };
+            offset = offset.saturating_add(bits);
+            entry
+        })
+        .collect()
 }
 
 /// Groups raw `MessageRow` data (from the Excel sheet) into structured message definitions.
@@ -58,15 +100,29 @@ pub fn parse_messages(rows: &[MessageRow]) -> Vec<FitMessageDef> {
                 })
                 .unwrap_or(false);
 
+            let components = match (&row.components, &row.bits) {
+                (Some(comp_str), Some(bits_str)) => {
+                    let comp_str = comp_str.trim();
+                    let bits_str = bits_str.trim();
+                    if comp_str.is_empty() || bits_str.is_empty() {
+                        vec![]
+                    } else {
+                        parse_components(comp_str, bits_str)
+                    }
+                }
+                _ => vec![],
+            };
+
             if let Some(ref mut msg) = current_message {
                 msg.fields.push(FitFieldDef {
                     field_def_num: field_def_num as u8,
                     name: field_name.to_string(),
                     field_type: field_type.to_string(),
                     is_array,
-                    scale: row.scale,
-                    offset: row.offset,
+                    scale: row.scale.clone(),
+                    offset: row.offset.clone(),
                     units: row.units.clone(),
+                    components,
                 });
             }
         }

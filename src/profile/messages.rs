@@ -152,8 +152,8 @@ impl SlaveDeviceMessage {
 }
 #[derive(Debug)]
 pub struct CapabilitiesMessage {
-    pub languages: Option<u8>,
-    pub sports: Option<u8>,
+    pub languages: Option<Vec<u8>>,
+    pub sports: Option<Vec<u8>>,
     pub workouts_supported: Option<u32>,
     pub connectivity_supported: Option<u32>,
 }
@@ -161,11 +161,11 @@ impl CapabilitiesMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
         Self {
             languages: match msg.data(0u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             sports: match msg.data(1u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             workouts_supported: match msg.data(21u8) {
@@ -290,18 +290,18 @@ impl FieldCapabilitiesMessage {
 pub struct DeviceSettingsMessage {
     pub active_time_zone: Option<u8>,
     pub utc_offset: Option<u32>,
-    pub time_offset: Option<u32>,
-    pub time_mode: Option<u8>,
-    pub time_zone_offset: Option<i8>,
+    pub time_offset: Option<Vec<u32>>,
+    pub time_mode: Option<Vec<u8>>,
+    pub time_zone_offset: Option<Vec<i8>>,
     pub backlight_mode: Option<u8>,
     pub activity_tracker_enabled: Option<u8>,
     pub clock_time: Option<u32>,
-    pub pages_enabled: Option<u16>,
+    pub pages_enabled: Option<Vec<u16>>,
     pub move_alert_enabled: Option<u8>,
     pub date_mode: Option<u8>,
     pub display_orientation: Option<u8>,
     pub mounting_side: Option<u8>,
-    pub default_page: Option<u16>,
+    pub default_page: Option<Vec<u16>>,
     pub autosync_min_steps: Option<u16>,
     pub autosync_min_time: Option<u16>,
     pub lactate_threshold_autodetect_enabled: Option<u8>,
@@ -325,15 +325,15 @@ impl DeviceSettingsMessage {
                 _ => None,
             },
             time_offset: match msg.data(2u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_mode: match msg.data(4u8) {
-                Some(Data::Enum(v)) => Some(*v),
+                Some(Data::EnumArray(v)) => Some(v.clone()),
                 _ => None,
             },
             time_zone_offset: match msg.data(5u8) {
-                Some(Data::Sint8(v)) => Some(*v),
+                Some(Data::Sint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             backlight_mode: match msg.data(12u8) {
@@ -349,7 +349,7 @@ impl DeviceSettingsMessage {
                 _ => None,
             },
             pages_enabled: match msg.data(40u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             move_alert_enabled: match msg.data(46u8) {
@@ -369,7 +369,7 @@ impl DeviceSettingsMessage {
                 _ => None,
             },
             default_page: match msg.data(57u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             autosync_min_steps: match msg.data(58u8) {
@@ -438,7 +438,7 @@ pub struct UserProfileMessage {
     pub position_setting: Option<u8>,
     pub temperature_setting: Option<u8>,
     pub local_id: Option<u16>,
-    pub global_id: Option<u8>,
+    pub global_id: Option<Vec<u8>>,
     pub wake_time: Option<u32>,
     pub sleep_time: Option<u32>,
     pub height_setting: Option<u8>,
@@ -535,7 +535,7 @@ impl UserProfileMessage {
                 _ => None,
             },
             global_id: match msg.data(23u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
             wake_time: match msg.data(28u8) {
@@ -682,9 +682,9 @@ pub struct BikeProfileMessage {
     pub bike_power_ant_id_trans_type: Option<u8>,
     pub odometer_rollover: Option<u8>,
     pub front_gear_num: Option<u8>,
-    pub front_gear: Option<u8>,
+    pub front_gear: Option<Vec<u8>>,
     pub rear_gear_num: Option<u8>,
-    pub rear_gear: Option<u8>,
+    pub rear_gear: Option<Vec<u8>>,
     pub shimano_di2_enabled: Option<u8>,
 }
 impl BikeProfileMessage {
@@ -803,7 +803,7 @@ impl BikeProfileMessage {
                 _ => None,
             },
             front_gear: match msg.data(39u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             rear_gear_num: match msg.data(40u8) {
@@ -811,7 +811,7 @@ impl BikeProfileMessage {
                 _ => None,
             },
             rear_gear: match msg.data(41u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             shimano_di2_enabled: match msg.data(44u8) {
@@ -943,14 +943,14 @@ pub struct TimeInZoneMessage {
     pub timestamp: Option<u32>,
     pub reference_mesg: Option<u16>,
     pub reference_index: Option<u16>,
-    pub time_in_hr_zone: Option<u32>,
-    pub time_in_speed_zone: Option<u32>,
-    pub time_in_cadence_zone: Option<u32>,
-    pub time_in_power_zone: Option<u32>,
-    pub hr_zone_high_boundary: Option<u8>,
-    pub speed_zone_high_boundary: Option<u16>,
-    pub cadence_zone_high_bondary: Option<u8>,
-    pub power_zone_high_boundary: Option<u16>,
+    pub time_in_hr_zone: Option<Vec<u32>>,
+    pub time_in_speed_zone: Option<Vec<u32>>,
+    pub time_in_cadence_zone: Option<Vec<u32>>,
+    pub time_in_power_zone: Option<Vec<u32>>,
+    pub hr_zone_high_boundary: Option<Vec<u8>>,
+    pub speed_zone_high_boundary: Option<Vec<u16>>,
+    pub cadence_zone_high_bondary: Option<Vec<u8>>,
+    pub power_zone_high_boundary: Option<Vec<u16>>,
     pub hr_calc_type: Option<u8>,
     pub max_heart_rate: Option<u8>,
     pub resting_heart_rate: Option<u8>,
@@ -974,35 +974,35 @@ impl TimeInZoneMessage {
                 _ => None,
             },
             time_in_hr_zone: match msg.data(2u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_speed_zone: match msg.data(3u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_cadence_zone: match msg.data(4u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_power_zone: match msg.data(5u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             hr_zone_high_boundary: match msg.data(6u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             speed_zone_high_boundary: match msg.data(7u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             cadence_zone_high_bondary: match msg.data(8u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             power_zone_high_boundary: match msg.data(9u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             hr_calc_type: match msg.data(10u8) {
@@ -1407,7 +1407,7 @@ pub struct DiveAlarmMessage {
     pub enabled: Option<u8>,
     pub alarm_type: Option<u8>,
     pub sound: Option<u8>,
-    pub dive_types: Option<u8>,
+    pub dive_types: Option<Vec<u8>>,
     pub id: Option<u32>,
     pub popup_enabled: Option<u8>,
     pub trigger_on_descent: Option<u8>,
@@ -1443,7 +1443,7 @@ impl DiveAlarmMessage {
                 _ => None,
             },
             dive_types: match msg.data(5u8) {
-                Some(Data::Enum(v)) => Some(*v),
+                Some(Data::EnumArray(v)) => Some(v.clone()),
                 _ => None,
             },
             id: match msg.data(6u8) {
@@ -1481,7 +1481,7 @@ pub struct DiveApneaAlarmMessage {
     pub enabled: Option<u8>,
     pub alarm_type: Option<u8>,
     pub sound: Option<u8>,
-    pub dive_types: Option<u8>,
+    pub dive_types: Option<Vec<u8>>,
     pub id: Option<u32>,
     pub popup_enabled: Option<u8>,
     pub trigger_on_descent: Option<u8>,
@@ -1517,7 +1517,7 @@ impl DiveApneaAlarmMessage {
                 _ => None,
             },
             dive_types: match msg.data(5u8) {
-                Some(Data::Enum(v)) => Some(*v),
+                Some(Data::EnumArray(v)) => Some(v.clone()),
                 _ => None,
             },
             id: match msg.data(6u8) {
@@ -1771,18 +1771,18 @@ pub struct SessionMessage {
     pub max_pos_vertical_speed: Option<i16>,
     pub max_neg_vertical_speed: Option<i16>,
     pub min_heart_rate: Option<u8>,
-    pub time_in_hr_zone: Option<u32>,
-    pub time_in_speed_zone: Option<u32>,
-    pub time_in_cadence_zone: Option<u32>,
-    pub time_in_power_zone: Option<u32>,
+    pub time_in_hr_zone: Option<Vec<u32>>,
+    pub time_in_speed_zone: Option<Vec<u32>>,
+    pub time_in_cadence_zone: Option<Vec<u32>>,
+    pub time_in_power_zone: Option<Vec<u32>>,
     pub avg_lap_time: Option<u32>,
     pub best_lap_index: Option<u16>,
     pub min_altitude: Option<u16>,
     pub player_score: Option<u16>,
     pub opponent_score: Option<u16>,
     pub opponent_name: Option<String>,
-    pub stroke_count: Option<u16>,
-    pub zone_count: Option<u16>,
+    pub stroke_count: Option<Vec<u16>>,
+    pub zone_count: Option<Vec<u16>>,
     pub max_ball_speed: Option<u16>,
     pub avg_ball_speed: Option<u16>,
     pub avg_vertical_oscillation: Option<u16>,
@@ -1791,12 +1791,12 @@ pub struct SessionMessage {
     pub avg_fractional_cadence: Option<u8>,
     pub max_fractional_cadence: Option<u8>,
     pub total_fractional_cycles: Option<u8>,
-    pub avg_total_hemoglobin_conc: Option<u16>,
-    pub min_total_hemoglobin_conc: Option<u16>,
-    pub max_total_hemoglobin_conc: Option<u16>,
-    pub avg_saturated_hemoglobin_percent: Option<u16>,
-    pub min_saturated_hemoglobin_percent: Option<u16>,
-    pub max_saturated_hemoglobin_percent: Option<u16>,
+    pub avg_total_hemoglobin_conc: Option<Vec<u16>>,
+    pub min_total_hemoglobin_conc: Option<Vec<u16>>,
+    pub max_total_hemoglobin_conc: Option<Vec<u16>>,
+    pub avg_saturated_hemoglobin_percent: Option<Vec<u16>>,
+    pub min_saturated_hemoglobin_percent: Option<Vec<u16>>,
+    pub max_saturated_hemoglobin_percent: Option<Vec<u16>>,
     pub avg_left_torque_effectiveness: Option<u8>,
     pub avg_right_torque_effectiveness: Option<u8>,
     pub avg_left_pedal_smoothness: Option<u8>,
@@ -1808,14 +1808,14 @@ pub struct SessionMessage {
     pub stand_count: Option<u16>,
     pub avg_left_pco: Option<i8>,
     pub avg_right_pco: Option<i8>,
-    pub avg_left_power_phase: Option<u8>,
-    pub avg_left_power_phase_peak: Option<u8>,
-    pub avg_right_power_phase: Option<u8>,
-    pub avg_right_power_phase_peak: Option<u8>,
-    pub avg_power_position: Option<u16>,
-    pub max_power_position: Option<u16>,
-    pub avg_cadence_position: Option<u8>,
-    pub max_cadence_position: Option<u8>,
+    pub avg_left_power_phase: Option<Vec<u8>>,
+    pub avg_left_power_phase_peak: Option<Vec<u8>>,
+    pub avg_right_power_phase: Option<Vec<u8>>,
+    pub avg_right_power_phase_peak: Option<Vec<u8>>,
+    pub avg_power_position: Option<Vec<u16>>,
+    pub max_power_position: Option<Vec<u16>>,
+    pub avg_cadence_position: Option<Vec<u8>>,
+    pub max_cadence_position: Option<Vec<u8>>,
     pub enhanced_avg_speed: Option<u32>,
     pub enhanced_max_speed: Option<u32>,
     pub enhanced_avg_altitude: Option<u32>,
@@ -2125,19 +2125,19 @@ impl SessionMessage {
                 _ => None,
             },
             time_in_hr_zone: match msg.data(65u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_speed_zone: match msg.data(66u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_cadence_zone: match msg.data(67u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_power_zone: match msg.data(68u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_lap_time: match msg.data(69u8) {
@@ -2165,11 +2165,11 @@ impl SessionMessage {
                 _ => None,
             },
             stroke_count: match msg.data(85u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             zone_count: match msg.data(86u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_ball_speed: match msg.data(87u8) {
@@ -2205,27 +2205,27 @@ impl SessionMessage {
                 _ => None,
             },
             avg_total_hemoglobin_conc: match msg.data(95u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             min_total_hemoglobin_conc: match msg.data(96u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_total_hemoglobin_conc: match msg.data(97u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_saturated_hemoglobin_percent: match msg.data(98u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             min_saturated_hemoglobin_percent: match msg.data(99u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_saturated_hemoglobin_percent: match msg.data(100u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_left_torque_effectiveness: match msg.data(101u8) {
@@ -2273,35 +2273,35 @@ impl SessionMessage {
                 _ => None,
             },
             avg_left_power_phase: match msg.data(116u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_left_power_phase_peak: match msg.data(117u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_right_power_phase: match msg.data(118u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_right_power_phase_peak: match msg.data(119u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_power_position: match msg.data(120u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_power_position: match msg.data(121u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_cadence_position: match msg.data(122u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_cadence_position: match msg.data(123u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             enhanced_avg_speed: match msg.data(124u8) {
@@ -2538,17 +2538,17 @@ pub struct LapMessage {
     pub avg_neg_vertical_speed: Option<i16>,
     pub max_pos_vertical_speed: Option<i16>,
     pub max_neg_vertical_speed: Option<i16>,
-    pub time_in_hr_zone: Option<u32>,
-    pub time_in_speed_zone: Option<u32>,
-    pub time_in_cadence_zone: Option<u32>,
-    pub time_in_power_zone: Option<u32>,
+    pub time_in_hr_zone: Option<Vec<u32>>,
+    pub time_in_speed_zone: Option<Vec<u32>>,
+    pub time_in_cadence_zone: Option<Vec<u32>>,
+    pub time_in_power_zone: Option<Vec<u32>>,
     pub repetition_num: Option<u16>,
     pub min_altitude: Option<u16>,
     pub min_heart_rate: Option<u8>,
     pub wkt_step_index: Option<u16>,
     pub opponent_score: Option<u16>,
-    pub stroke_count: Option<u16>,
-    pub zone_count: Option<u16>,
+    pub stroke_count: Option<Vec<u16>>,
+    pub zone_count: Option<Vec<u16>>,
     pub avg_vertical_oscillation: Option<u16>,
     pub avg_stance_time_percent: Option<u16>,
     pub avg_stance_time: Option<u16>,
@@ -2556,12 +2556,12 @@ pub struct LapMessage {
     pub max_fractional_cadence: Option<u8>,
     pub total_fractional_cycles: Option<u8>,
     pub player_score: Option<u16>,
-    pub avg_total_hemoglobin_conc: Option<u16>,
-    pub min_total_hemoglobin_conc: Option<u16>,
-    pub max_total_hemoglobin_conc: Option<u16>,
-    pub avg_saturated_hemoglobin_percent: Option<u16>,
-    pub min_saturated_hemoglobin_percent: Option<u16>,
-    pub max_saturated_hemoglobin_percent: Option<u16>,
+    pub avg_total_hemoglobin_conc: Option<Vec<u16>>,
+    pub min_total_hemoglobin_conc: Option<Vec<u16>>,
+    pub max_total_hemoglobin_conc: Option<Vec<u16>>,
+    pub avg_saturated_hemoglobin_percent: Option<Vec<u16>>,
+    pub min_saturated_hemoglobin_percent: Option<Vec<u16>>,
+    pub max_saturated_hemoglobin_percent: Option<Vec<u16>>,
     pub avg_left_torque_effectiveness: Option<u8>,
     pub avg_right_torque_effectiveness: Option<u8>,
     pub avg_left_pedal_smoothness: Option<u8>,
@@ -2571,14 +2571,14 @@ pub struct LapMessage {
     pub stand_count: Option<u16>,
     pub avg_left_pco: Option<i8>,
     pub avg_right_pco: Option<i8>,
-    pub avg_left_power_phase: Option<u8>,
-    pub avg_left_power_phase_peak: Option<u8>,
-    pub avg_right_power_phase: Option<u8>,
-    pub avg_right_power_phase_peak: Option<u8>,
-    pub avg_power_position: Option<u16>,
-    pub max_power_position: Option<u16>,
-    pub avg_cadence_position: Option<u8>,
-    pub max_cadence_position: Option<u8>,
+    pub avg_left_power_phase: Option<Vec<u8>>,
+    pub avg_left_power_phase_peak: Option<Vec<u8>>,
+    pub avg_right_power_phase: Option<Vec<u8>>,
+    pub avg_right_power_phase_peak: Option<Vec<u8>>,
+    pub avg_power_position: Option<Vec<u16>>,
+    pub max_power_position: Option<Vec<u16>>,
+    pub avg_cadence_position: Option<Vec<u8>>,
+    pub max_cadence_position: Option<Vec<u8>>,
     pub enhanced_avg_speed: Option<u32>,
     pub enhanced_max_speed: Option<u32>,
     pub enhanced_avg_altitude: Option<u32>,
@@ -2825,19 +2825,19 @@ impl LapMessage {
                 _ => None,
             },
             time_in_hr_zone: match msg.data(57u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_speed_zone: match msg.data(58u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_cadence_zone: match msg.data(59u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_power_zone: match msg.data(60u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             repetition_num: match msg.data(61u8) {
@@ -2861,11 +2861,11 @@ impl LapMessage {
                 _ => None,
             },
             stroke_count: match msg.data(75u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             zone_count: match msg.data(76u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_vertical_oscillation: match msg.data(77u8) {
@@ -2897,27 +2897,27 @@ impl LapMessage {
                 _ => None,
             },
             avg_total_hemoglobin_conc: match msg.data(84u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             min_total_hemoglobin_conc: match msg.data(85u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_total_hemoglobin_conc: match msg.data(86u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_saturated_hemoglobin_percent: match msg.data(87u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             min_saturated_hemoglobin_percent: match msg.data(88u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_saturated_hemoglobin_percent: match msg.data(89u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_left_torque_effectiveness: match msg.data(91u8) {
@@ -2957,35 +2957,35 @@ impl LapMessage {
                 _ => None,
             },
             avg_left_power_phase: match msg.data(102u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_left_power_phase_peak: match msg.data(103u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_right_power_phase: match msg.data(104u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_right_power_phase_peak: match msg.data(105u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_power_position: match msg.data(106u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_power_position: match msg.data(107u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_cadence_position: match msg.data(108u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_cadence_position: match msg.data(109u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             enhanced_avg_speed: match msg.data(110u8) {
@@ -3125,8 +3125,8 @@ pub struct LengthMessage {
     pub length_type: Option<u8>,
     pub player_score: Option<u16>,
     pub opponent_score: Option<u16>,
-    pub stroke_count: Option<u16>,
-    pub zone_count: Option<u16>,
+    pub stroke_count: Option<Vec<u16>>,
+    pub zone_count: Option<Vec<u16>>,
     pub enhanced_avg_respiration_rate: Option<u16>,
     pub enhanced_max_respiration_rate: Option<u16>,
     pub avg_respiration_rate: Option<u8>,
@@ -3200,11 +3200,11 @@ impl LengthMessage {
                 _ => None,
             },
             stroke_count: match msg.data(20u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             zone_count: match msg.data(21u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             enhanced_avg_respiration_rate: match msg.data(22u8) {
@@ -3237,13 +3237,13 @@ pub struct RecordMessage {
     pub distance: Option<u32>,
     pub speed: Option<u16>,
     pub power: Option<u16>,
-    pub compressed_speed_distance: Option<u8>,
+    pub compressed_speed_distance: Option<Vec<u8>>,
     pub grade: Option<i16>,
     pub resistance: Option<u8>,
     pub time_from_course: Option<i32>,
     pub cycle_length: Option<u8>,
     pub temperature: Option<i8>,
-    pub speed_1s: Option<u8>,
+    pub speed_1s: Option<Vec<u8>>,
     pub cycles: Option<u8>,
     pub total_cycles: Option<u32>,
     pub compressed_accumulated_power: Option<u16>,
@@ -3276,10 +3276,10 @@ pub struct RecordMessage {
     pub device_index: Option<u8>,
     pub left_pco: Option<i8>,
     pub right_pco: Option<i8>,
-    pub left_power_phase: Option<u8>,
-    pub left_power_phase_peak: Option<u8>,
-    pub right_power_phase: Option<u8>,
-    pub right_power_phase_peak: Option<u8>,
+    pub left_power_phase: Option<Vec<u8>>,
+    pub left_power_phase_peak: Option<Vec<u8>>,
+    pub right_power_phase: Option<Vec<u8>>,
+    pub right_power_phase_peak: Option<Vec<u8>>,
     pub enhanced_speed: Option<u32>,
     pub enhanced_altitude: Option<u32>,
     pub battery_soc: Option<u8>,
@@ -3353,7 +3353,7 @@ impl RecordMessage {
                 _ => None,
             },
             compressed_speed_distance: match msg.data(8u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
             grade: match msg.data(9u8) {
@@ -3377,7 +3377,7 @@ impl RecordMessage {
                 _ => None,
             },
             speed_1s: match msg.data(17u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             cycles: match msg.data(18u8) {
@@ -3509,19 +3509,19 @@ impl RecordMessage {
                 _ => None,
             },
             left_power_phase: match msg.data(69u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             left_power_phase_peak: match msg.data(70u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             right_power_phase: match msg.data(71u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             right_power_phase_peak: match msg.data(72u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             enhanced_speed: match msg.data(73u8) {
@@ -4074,7 +4074,7 @@ pub struct GpsMetadataMessage {
     pub enhanced_speed: Option<u32>,
     pub heading: Option<u16>,
     pub utc_timestamp: Option<u32>,
-    pub velocity: Option<i16>,
+    pub velocity: Option<Vec<i16>>,
 }
 impl GpsMetadataMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -4112,7 +4112,7 @@ impl GpsMetadataMessage {
                 _ => None,
             },
             velocity: match msg.data(7u8) {
-                Some(Data::Sint16(v)) => Some(*v),
+                Some(Data::Sint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -4156,13 +4156,13 @@ impl CameraEventMessage {
 pub struct GyroscopeDataMessage {
     pub timestamp: Option<u32>,
     pub timestamp_ms: Option<u16>,
-    pub sample_time_offset: Option<u16>,
-    pub gyro_x: Option<u16>,
-    pub gyro_y: Option<u16>,
-    pub gyro_z: Option<u16>,
-    pub calibrated_gyro_x: Option<f32>,
-    pub calibrated_gyro_y: Option<f32>,
-    pub calibrated_gyro_z: Option<f32>,
+    pub sample_time_offset: Option<Vec<u16>>,
+    pub gyro_x: Option<Vec<u16>>,
+    pub gyro_y: Option<Vec<u16>>,
+    pub gyro_z: Option<Vec<u16>>,
+    pub calibrated_gyro_x: Option<Vec<f32>>,
+    pub calibrated_gyro_y: Option<Vec<f32>>,
+    pub calibrated_gyro_z: Option<Vec<f32>>,
 }
 impl GyroscopeDataMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -4176,31 +4176,31 @@ impl GyroscopeDataMessage {
                 _ => None,
             },
             sample_time_offset: match msg.data(1u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             gyro_x: match msg.data(2u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             gyro_y: match msg.data(3u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             gyro_z: match msg.data(4u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             calibrated_gyro_x: match msg.data(5u8) {
-                Some(Data::Float32(v)) => Some(*v),
+                Some(Data::Float32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             calibrated_gyro_y: match msg.data(6u8) {
-                Some(Data::Float32(v)) => Some(*v),
+                Some(Data::Float32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             calibrated_gyro_z: match msg.data(7u8) {
-                Some(Data::Float32(v)) => Some(*v),
+                Some(Data::Float32Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -4210,16 +4210,16 @@ impl GyroscopeDataMessage {
 pub struct AccelerometerDataMessage {
     pub timestamp: Option<u32>,
     pub timestamp_ms: Option<u16>,
-    pub sample_time_offset: Option<u16>,
-    pub accel_x: Option<u16>,
-    pub accel_y: Option<u16>,
-    pub accel_z: Option<u16>,
-    pub calibrated_accel_x: Option<f32>,
-    pub calibrated_accel_y: Option<f32>,
-    pub calibrated_accel_z: Option<f32>,
-    pub compressed_calibrated_accel_x: Option<i16>,
-    pub compressed_calibrated_accel_y: Option<i16>,
-    pub compressed_calibrated_accel_z: Option<i16>,
+    pub sample_time_offset: Option<Vec<u16>>,
+    pub accel_x: Option<Vec<u16>>,
+    pub accel_y: Option<Vec<u16>>,
+    pub accel_z: Option<Vec<u16>>,
+    pub calibrated_accel_x: Option<Vec<f32>>,
+    pub calibrated_accel_y: Option<Vec<f32>>,
+    pub calibrated_accel_z: Option<Vec<f32>>,
+    pub compressed_calibrated_accel_x: Option<Vec<i16>>,
+    pub compressed_calibrated_accel_y: Option<Vec<i16>>,
+    pub compressed_calibrated_accel_z: Option<Vec<i16>>,
 }
 impl AccelerometerDataMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -4233,43 +4233,43 @@ impl AccelerometerDataMessage {
                 _ => None,
             },
             sample_time_offset: match msg.data(1u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             accel_x: match msg.data(2u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             accel_y: match msg.data(3u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             accel_z: match msg.data(4u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             calibrated_accel_x: match msg.data(5u8) {
-                Some(Data::Float32(v)) => Some(*v),
+                Some(Data::Float32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             calibrated_accel_y: match msg.data(6u8) {
-                Some(Data::Float32(v)) => Some(*v),
+                Some(Data::Float32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             calibrated_accel_z: match msg.data(7u8) {
-                Some(Data::Float32(v)) => Some(*v),
+                Some(Data::Float32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             compressed_calibrated_accel_x: match msg.data(8u8) {
-                Some(Data::Sint16(v)) => Some(*v),
+                Some(Data::Sint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             compressed_calibrated_accel_y: match msg.data(9u8) {
-                Some(Data::Sint16(v)) => Some(*v),
+                Some(Data::Sint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             compressed_calibrated_accel_z: match msg.data(10u8) {
-                Some(Data::Sint16(v)) => Some(*v),
+                Some(Data::Sint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -4279,13 +4279,13 @@ impl AccelerometerDataMessage {
 pub struct MagnetometerDataMessage {
     pub timestamp: Option<u32>,
     pub timestamp_ms: Option<u16>,
-    pub sample_time_offset: Option<u16>,
-    pub mag_x: Option<u16>,
-    pub mag_y: Option<u16>,
-    pub mag_z: Option<u16>,
-    pub calibrated_mag_x: Option<f32>,
-    pub calibrated_mag_y: Option<f32>,
-    pub calibrated_mag_z: Option<f32>,
+    pub sample_time_offset: Option<Vec<u16>>,
+    pub mag_x: Option<Vec<u16>>,
+    pub mag_y: Option<Vec<u16>>,
+    pub mag_z: Option<Vec<u16>>,
+    pub calibrated_mag_x: Option<Vec<f32>>,
+    pub calibrated_mag_y: Option<Vec<f32>>,
+    pub calibrated_mag_z: Option<Vec<f32>>,
 }
 impl MagnetometerDataMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -4299,31 +4299,31 @@ impl MagnetometerDataMessage {
                 _ => None,
             },
             sample_time_offset: match msg.data(1u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             mag_x: match msg.data(2u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             mag_y: match msg.data(3u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             mag_z: match msg.data(4u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             calibrated_mag_x: match msg.data(5u8) {
-                Some(Data::Float32(v)) => Some(*v),
+                Some(Data::Float32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             calibrated_mag_y: match msg.data(6u8) {
-                Some(Data::Float32(v)) => Some(*v),
+                Some(Data::Float32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             calibrated_mag_z: match msg.data(7u8) {
-                Some(Data::Float32(v)) => Some(*v),
+                Some(Data::Float32Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -4333,8 +4333,8 @@ impl MagnetometerDataMessage {
 pub struct BarometerDataMessage {
     pub timestamp: Option<u32>,
     pub timestamp_ms: Option<u16>,
-    pub sample_time_offset: Option<u16>,
-    pub baro_pres: Option<u32>,
+    pub sample_time_offset: Option<Vec<u16>>,
+    pub baro_pres: Option<Vec<u32>>,
 }
 impl BarometerDataMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -4348,11 +4348,11 @@ impl BarometerDataMessage {
                 _ => None,
             },
             sample_time_offset: match msg.data(1u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             baro_pres: match msg.data(2u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -4365,8 +4365,8 @@ pub struct ThreeDSensorCalibrationMessage {
     pub calibration_factor: Option<u32>,
     pub calibration_divisor: Option<u32>,
     pub level_shift: Option<u32>,
-    pub offset_cal: Option<i32>,
-    pub orientation_matrix: Option<i32>,
+    pub offset_cal: Option<Vec<i32>>,
+    pub orientation_matrix: Option<Vec<i32>>,
 }
 impl ThreeDSensorCalibrationMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -4392,11 +4392,11 @@ impl ThreeDSensorCalibrationMessage {
                 _ => None,
             },
             offset_cal: match msg.data(4u8) {
-                Some(Data::Sint32(v)) => Some(*v),
+                Some(Data::Sint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             orientation_matrix: match msg.data(5u8) {
-                Some(Data::Sint32(v)) => Some(*v),
+                Some(Data::Sint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -4469,11 +4469,11 @@ impl VideoFrameMessage {
 pub struct ObdiiDataMessage {
     pub timestamp: Option<u32>,
     pub timestamp_ms: Option<u16>,
-    pub time_offset: Option<u16>,
+    pub time_offset: Option<Vec<u16>>,
     pub pid: Option<u8>,
-    pub raw_data: Option<u8>,
-    pub pid_data_size: Option<u8>,
-    pub system_time: Option<u32>,
+    pub raw_data: Option<Vec<u8>>,
+    pub pid_data_size: Option<Vec<u8>>,
+    pub system_time: Option<Vec<u32>>,
     pub start_timestamp: Option<u32>,
     pub start_timestamp_ms: Option<u16>,
 }
@@ -4489,7 +4489,7 @@ impl ObdiiDataMessage {
                 _ => None,
             },
             time_offset: match msg.data(1u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             pid: match msg.data(2u8) {
@@ -4497,15 +4497,15 @@ impl ObdiiDataMessage {
                 _ => None,
             },
             raw_data: match msg.data(3u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
             pid_data_size: match msg.data(4u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             system_time: match msg.data(5u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             start_timestamp: match msg.data(6u8) {
@@ -4547,16 +4547,16 @@ impl NmeaSentenceMessage {
 pub struct AviationAttitudeMessage {
     pub timestamp: Option<u32>,
     pub timestamp_ms: Option<u16>,
-    pub system_time: Option<u32>,
-    pub pitch: Option<i16>,
-    pub roll: Option<i16>,
-    pub accel_lateral: Option<i16>,
-    pub accel_normal: Option<i16>,
-    pub turn_rate: Option<i16>,
-    pub stage: Option<u8>,
-    pub attitude_stage_complete: Option<u8>,
-    pub track: Option<u16>,
-    pub validity: Option<u16>,
+    pub system_time: Option<Vec<u32>>,
+    pub pitch: Option<Vec<i16>>,
+    pub roll: Option<Vec<i16>>,
+    pub accel_lateral: Option<Vec<i16>>,
+    pub accel_normal: Option<Vec<i16>>,
+    pub turn_rate: Option<Vec<i16>>,
+    pub stage: Option<Vec<u8>>,
+    pub attitude_stage_complete: Option<Vec<u8>>,
+    pub track: Option<Vec<u16>>,
+    pub validity: Option<Vec<u16>>,
 }
 impl AviationAttitudeMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -4570,43 +4570,43 @@ impl AviationAttitudeMessage {
                 _ => None,
             },
             system_time: match msg.data(1u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             pitch: match msg.data(2u8) {
-                Some(Data::Sint16(v)) => Some(*v),
+                Some(Data::Sint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             roll: match msg.data(3u8) {
-                Some(Data::Sint16(v)) => Some(*v),
+                Some(Data::Sint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             accel_lateral: match msg.data(4u8) {
-                Some(Data::Sint16(v)) => Some(*v),
+                Some(Data::Sint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             accel_normal: match msg.data(5u8) {
-                Some(Data::Sint16(v)) => Some(*v),
+                Some(Data::Sint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             turn_rate: match msg.data(6u8) {
-                Some(Data::Sint16(v)) => Some(*v),
+                Some(Data::Sint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             stage: match msg.data(7u8) {
-                Some(Data::Enum(v)) => Some(*v),
+                Some(Data::EnumArray(v)) => Some(v.clone()),
                 _ => None,
             },
             attitude_stage_complete: match msg.data(8u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             track: match msg.data(9u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             validity: match msg.data(10u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -4736,8 +4736,8 @@ pub struct SetMessage {
     pub weight: Option<u16>,
     pub set_type: Option<u8>,
     pub start_time: Option<u32>,
-    pub category: Option<u16>,
-    pub category_subtype: Option<u16>,
+    pub category: Option<Vec<u16>>,
+    pub category_subtype: Option<Vec<u16>>,
     pub weight_display_unit: Option<u16>,
     pub message_index: Option<u16>,
     pub wkt_step_index: Option<u16>,
@@ -4770,11 +4770,11 @@ impl SetMessage {
                 _ => None,
             },
             category: match msg.data(7u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             category_subtype: match msg.data(8u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             weight_display_unit: match msg.data(9u8) {
@@ -5159,8 +5159,8 @@ impl FieldDescriptionMessage {
 }
 #[derive(Debug)]
 pub struct DeveloperDataIdMessage {
-    pub developer_id: Option<u8>,
-    pub application_id: Option<u8>,
+    pub developer_id: Option<Vec<u8>>,
+    pub application_id: Option<Vec<u8>>,
     pub manufacturer_id: Option<u16>,
     pub developer_data_index: Option<u8>,
     pub application_version: Option<u32>,
@@ -5169,11 +5169,11 @@ impl DeveloperDataIdMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
         Self {
             developer_id: match msg.data(0u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
             application_id: match msg.data(1u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
             manufacturer_id: match msg.data(2u8) {
@@ -5374,7 +5374,7 @@ pub struct SegmentPointMessage {
     pub position_long: Option<i32>,
     pub distance: Option<u32>,
     pub altitude: Option<u16>,
-    pub leader_time: Option<u32>,
+    pub leader_time: Option<Vec<u32>>,
     pub enhanced_altitude: Option<u32>,
 }
 impl SegmentPointMessage {
@@ -5401,7 +5401,7 @@ impl SegmentPointMessage {
                 _ => None,
             },
             leader_time: match msg.data(5u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             enhanced_altitude: match msg.data(6u8) {
@@ -5464,10 +5464,10 @@ pub struct SegmentLapMessage {
     pub avg_neg_vertical_speed: Option<i16>,
     pub max_pos_vertical_speed: Option<i16>,
     pub max_neg_vertical_speed: Option<i16>,
-    pub time_in_hr_zone: Option<u32>,
-    pub time_in_speed_zone: Option<u32>,
-    pub time_in_cadence_zone: Option<u32>,
-    pub time_in_power_zone: Option<u32>,
+    pub time_in_hr_zone: Option<Vec<u32>>,
+    pub time_in_speed_zone: Option<Vec<u32>>,
+    pub time_in_cadence_zone: Option<Vec<u32>>,
+    pub time_in_power_zone: Option<Vec<u32>>,
     pub repetition_num: Option<u16>,
     pub min_altitude: Option<u16>,
     pub min_heart_rate: Option<u8>,
@@ -5490,14 +5490,14 @@ pub struct SegmentLapMessage {
     pub stand_count: Option<u16>,
     pub avg_left_pco: Option<i8>,
     pub avg_right_pco: Option<i8>,
-    pub avg_left_power_phase: Option<u8>,
-    pub avg_left_power_phase_peak: Option<u8>,
-    pub avg_right_power_phase: Option<u8>,
-    pub avg_right_power_phase_peak: Option<u8>,
-    pub avg_power_position: Option<u16>,
-    pub max_power_position: Option<u16>,
-    pub avg_cadence_position: Option<u8>,
-    pub max_cadence_position: Option<u8>,
+    pub avg_left_power_phase: Option<Vec<u8>>,
+    pub avg_left_power_phase_peak: Option<Vec<u8>>,
+    pub avg_right_power_phase: Option<Vec<u8>>,
+    pub avg_right_power_phase_peak: Option<Vec<u8>>,
+    pub avg_power_position: Option<Vec<u16>>,
+    pub max_power_position: Option<Vec<u16>>,
+    pub avg_cadence_position: Option<Vec<u8>>,
+    pub max_cadence_position: Option<Vec<u8>>,
     pub manufacturer: Option<u16>,
     pub total_grit: Option<f32>,
     pub total_flow: Option<f32>,
@@ -5717,19 +5717,19 @@ impl SegmentLapMessage {
                 _ => None,
             },
             time_in_hr_zone: match msg.data(49u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_speed_zone: match msg.data(50u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_cadence_zone: match msg.data(51u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             time_in_power_zone: match msg.data(52u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             repetition_num: match msg.data(53u8) {
@@ -5821,35 +5821,35 @@ impl SegmentLapMessage {
                 _ => None,
             },
             avg_left_power_phase: match msg.data(75u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_left_power_phase_peak: match msg.data(76u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_right_power_phase: match msg.data(77u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_right_power_phase_peak: match msg.data(78u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_power_position: match msg.data(79u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_power_position: match msg.data(80u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             avg_cadence_position: match msg.data(81u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             max_cadence_position: match msg.data(82u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             manufacturer: match msg.data(83u8) {
@@ -5901,9 +5901,9 @@ pub struct SegmentFileMessage {
     pub file_uuid: Option<String>,
     pub enabled: Option<u8>,
     pub user_profile_primary_key: Option<u32>,
-    pub leader_type: Option<u8>,
-    pub leader_group_primary_key: Option<u32>,
-    pub leader_activity_id: Option<u32>,
+    pub leader_type: Option<Vec<u8>>,
+    pub leader_group_primary_key: Option<Vec<u32>>,
+    pub leader_activity_id: Option<Vec<u32>>,
     pub leader_activity_id_string: Option<String>,
     pub default_race_leader: Option<u8>,
 }
@@ -5927,15 +5927,15 @@ impl SegmentFileMessage {
                 _ => None,
             },
             leader_type: match msg.data(7u8) {
-                Some(Data::Enum(v)) => Some(*v),
+                Some(Data::EnumArray(v)) => Some(v.clone()),
                 _ => None,
             },
             leader_group_primary_key: match msg.data(8u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             leader_activity_id: match msg.data(9u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             leader_activity_id_string: match msg.data(10u8) {
@@ -6425,9 +6425,9 @@ impl BloodPressureMessage {
 pub struct MonitoringInfoMessage {
     pub timestamp: Option<u32>,
     pub local_timestamp: Option<u32>,
-    pub activity_type: Option<u8>,
-    pub cycles_to_distance: Option<u16>,
-    pub cycles_to_calories: Option<u16>,
+    pub activity_type: Option<Vec<u8>>,
+    pub cycles_to_distance: Option<Vec<u16>>,
+    pub cycles_to_calories: Option<Vec<u16>>,
     pub resting_metabolic_rate: Option<u16>,
 }
 impl MonitoringInfoMessage {
@@ -6442,15 +6442,15 @@ impl MonitoringInfoMessage {
                 _ => None,
             },
             activity_type: match msg.data(1u8) {
-                Some(Data::Enum(v)) => Some(*v),
+                Some(Data::EnumArray(v)) => Some(v.clone()),
                 _ => None,
             },
             cycles_to_distance: match msg.data(3u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             cycles_to_calories: match msg.data(4u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             resting_metabolic_rate: match msg.data(5u8) {
@@ -6478,7 +6478,7 @@ pub struct MonitoringMessage {
     pub temperature: Option<i16>,
     pub temperature_min: Option<i16>,
     pub temperature_max: Option<i16>,
-    pub activity_time: Option<u16>,
+    pub activity_time: Option<Vec<u16>>,
     pub active_calories: Option<u16>,
     pub current_activity_type_intensity: Option<u8>,
     pub timestamp_min_8: Option<u8>,
@@ -6560,7 +6560,7 @@ impl MonitoringMessage {
                 _ => None,
             },
             activity_time: match msg.data(16u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
             active_calories: match msg.data(19u8) {
@@ -6672,9 +6672,9 @@ pub struct HrMessage {
     pub timestamp: Option<u32>,
     pub fractional_timestamp: Option<u16>,
     pub time256: Option<u8>,
-    pub filtered_bpm: Option<u8>,
-    pub event_timestamp: Option<u32>,
-    pub event_timestamp_12: Option<u8>,
+    pub filtered_bpm: Option<Vec<u8>>,
+    pub event_timestamp: Option<Vec<u32>>,
+    pub event_timestamp_12: Option<Vec<u8>>,
 }
 impl HrMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -6692,15 +6692,15 @@ impl HrMessage {
                 _ => None,
             },
             filtered_bpm: match msg.data(6u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
             event_timestamp: match msg.data(9u8) {
-                Some(Data::Uint32(v)) => Some(*v),
+                Some(Data::Uint32Array(v)) => Some(v.clone()),
                 _ => None,
             },
             event_timestamp_12: match msg.data(10u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -6777,11 +6777,11 @@ impl MaxMetDataMessage {
 #[derive(Debug)]
 pub struct MemoGlobMessage {
     pub part_index: Option<u32>,
-    pub memo: Option<u8>,
+    pub memo: Option<Vec<u8>>,
     pub mesg_num: Option<u16>,
     pub parent_index: Option<u16>,
     pub field_num: Option<u8>,
-    pub data: Option<u8>,
+    pub data: Option<Vec<u8>>,
 }
 impl MemoGlobMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -6791,7 +6791,7 @@ impl MemoGlobMessage {
                 _ => None,
             },
             memo: match msg.data(0u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
             mesg_num: match msg.data(1u8) {
@@ -6807,7 +6807,7 @@ impl MemoGlobMessage {
                 _ => None,
             },
             data: match msg.data(4u8) {
-                Some(Data::Uint8(v)) => Some(*v),
+                Some(Data::Uint8Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -6871,9 +6871,9 @@ pub struct AntRxMessage {
     pub timestamp: Option<u32>,
     pub fractional_timestamp: Option<u16>,
     pub mesg_id: Option<u8>,
-    pub mesg_data: Option<u8>,
+    pub mesg_data: Option<Vec<u8>>,
     pub channel_number: Option<u8>,
-    pub data: Option<u8>,
+    pub data: Option<Vec<u8>>,
 }
 impl AntRxMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -6891,7 +6891,7 @@ impl AntRxMessage {
                 _ => None,
             },
             mesg_data: match msg.data(2u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
             channel_number: match msg.data(3u8) {
@@ -6899,7 +6899,7 @@ impl AntRxMessage {
                 _ => None,
             },
             data: match msg.data(4u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -6910,9 +6910,9 @@ pub struct AntTxMessage {
     pub timestamp: Option<u32>,
     pub fractional_timestamp: Option<u16>,
     pub mesg_id: Option<u8>,
-    pub mesg_data: Option<u8>,
+    pub mesg_data: Option<Vec<u8>>,
     pub channel_number: Option<u8>,
-    pub data: Option<u8>,
+    pub data: Option<Vec<u8>>,
 }
 impl AntTxMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -6930,7 +6930,7 @@ impl AntTxMessage {
                 _ => None,
             },
             mesg_data: match msg.data(2u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
             channel_number: match msg.data(3u8) {
@@ -6938,7 +6938,7 @@ impl AntTxMessage {
                 _ => None,
             },
             data: match msg.data(4u8) {
-                Some(Data::Byte(v)) => Some(*v),
+                Some(Data::ByteArray(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -7202,13 +7202,13 @@ impl DiveSummaryMessage {
 }
 #[derive(Debug)]
 pub struct HrvMessage {
-    pub time: Option<u16>,
+    pub time: Option<Vec<u16>>,
 }
 impl HrvMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
         Self {
             time: match msg.data(0u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
@@ -7218,7 +7218,7 @@ impl HrvMessage {
 pub struct BeatIntervalsMessage {
     pub timestamp: Option<u32>,
     pub timestamp_ms: Option<u16>,
-    pub time: Option<u16>,
+    pub time: Option<Vec<u16>>,
 }
 impl BeatIntervalsMessage {
     pub fn from_data_message(msg: &DataMessage) -> Self {
@@ -7232,7 +7232,7 @@ impl BeatIntervalsMessage {
                 _ => None,
             },
             time: match msg.data(1u8) {
-                Some(Data::Uint16(v)) => Some(*v),
+                Some(Data::Uint16Array(v)) => Some(v.clone()),
                 _ => None,
             },
         }
