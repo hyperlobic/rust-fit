@@ -24,21 +24,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         match mesg.mesg_num() {
             MesgNum::FileId => {
                 let msg = FileIdMessage::from_data_message(&mesg);
-                let file_type = msg.type_.map(|v| FileType::from(v));
+                let file_type = msg.type_.map(FileType::from);
                 println!("File mesg: type = {:?}", file_type);
             }
             MesgNum::Record => {
                 let msg = RecordMessage::from_data_message(&mesg);
 
-                let lat = msg.position_lat
-                    .map(|v| v as f64 * SEMICIRCLES_TO_DEGREES);
-                let long = msg.position_long
-                    .map(|v| v as f64 * SEMICIRCLES_TO_DEGREES);
-
-                // enhanced_altitude is populated via component expansion from altitude;
-                // scale = 5, offset = 500 → meters = value / 5 - 500
-                let altitude_m = msg.enhanced_altitude
-                    .map(|v| v as f64 / 5.0 - 500.0);
+                let lat = msg.position_lat.map(|v| v as f64 * SEMICIRCLES_TO_DEGREES);
+                let long = msg.position_long.map(|v| v as f64 * SEMICIRCLES_TO_DEGREES);
 
                 println!(
                     "Record: ts={} lat={} long={} hr={} alt={:.1}m",
@@ -46,28 +39,21 @@ fn main() -> Result<(), Box<dyn Error>> {
                     lat.map_or("?".into(), |v| format!("{:.5}", v)),
                     long.map_or("?".into(), |v| format!("{:.5}", v)),
                     msg.heart_rate.unwrap_or(0),
-                    altitude_m.unwrap_or(0.0),
+                    msg.enhanced_altitude.unwrap_or(0.0),
                 );
             }
             MesgNum::Session => {
                 let msg = SessionMessage::from_data_message(&mesg);
 
-                let sport = msg.sport.map(|v| Sport::from(v));
-                let elapsed_min = msg.total_elapsed_time
-                    .map(|v| v as f64 / 1000.0 / 60.0)
-                    .unwrap_or(0.0);
-
-                // enhanced_avg_speed populated via component expansion; scale = 1000 → m/s
-                let avg_speed_ms = msg.enhanced_avg_speed
-                    .map(|v| v as f64 / 1000.0);
+                let sport = msg.sport.map(Sport::from);
 
                 println!(
                     "Session: sport={:?} time={:.2}min calories={} avg_hr={} avg_speed={:.2}m/s",
                     sport,
-                    elapsed_min,
+                    msg.total_elapsed_time.unwrap_or(0.0) / 60.0,
                     msg.total_calories.unwrap_or(0),
                     msg.avg_heart_rate.unwrap_or(0),
-                    avg_speed_ms.unwrap_or(0.0),
+                    msg.enhanced_avg_speed.unwrap_or(0.0),
                 );
             }
             _ => (),

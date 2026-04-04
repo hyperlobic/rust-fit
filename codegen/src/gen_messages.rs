@@ -8,8 +8,6 @@ use crate::parse_messages::{FitFieldDef, FitMessageDef};
 use crate::profile_types::FitType;
 
 /// Resolves a FIT field type name to its underlying base type name.
-/// If the type name is already a base type, it is returned as-is.
-/// Otherwise the `fit_types` list is searched.
 fn resolve_base_type<'a>(field_type: &'a str, fit_types: &'a [FitType]) -> &'a str {
     match field_type {
         "enum" | "sint8" | "uint8" | "uint8z" | "sint16" | "uint16" | "uint16z" | "sint32"
@@ -19,7 +17,7 @@ fn resolve_base_type<'a>(field_type: &'a str, fit_types: &'a [FitType]) -> &'a s
             .iter()
             .find(|t| t.name == other)
             .map(|t| t.base_type.as_str())
-            .unwrap_or("uint8"), // sensible fallback for unknown types
+            .unwrap_or("uint8"),
     }
 }
 
@@ -39,7 +37,6 @@ fn base_type_tokens(base_type: &str) -> (TokenStream, TokenStream, TokenStream) 
         "sint64" => (quote!(i64), quote!(Data::Sint64(v)), quote!(Data::Sint64Array(v))),
         "uint64" | "uint64z" => (quote!(u64), quote!(Data::Uint64(v)), quote!(Data::Uint64Array(v))),
         "string" => (quote!(String), quote!(Data::String(v)), quote!(Data::String(v))),
-        // fallback
         _ => (quote!(u8), quote!(Data::Uint8(v)), quote!(Data::Uint8Array(v))),
     }
 }
@@ -65,6 +62,35 @@ fn sanitize_field_name(name: &str) -> String {
     }
 }
 
+/// Parse the first numeric value from a comma-separated scale/offset string.
+/// Returns None if the string is absent, empty, or unparseable.
+fn parse_first_f64(s: &Option<String>) -> Option<f64> {
+    s.as_deref()
+        .and_then(|s| s.split(',').next())
+        .and_then(|s| s.trim().parse::<f64>().ok())
+}
+
+/// Returns (scale, offset) for a field, defaulting to (1.0, 0.0) when absent.
+fn field_scale_offset(field: &FitFieldDef) -> (f64, f64) {
+    let scale = parse_first_f64(&field.scale).unwrap_or(1.0);
+    let offset = parse_first_f64(&field.offset).unwrap_or(0.0);
+    (scale, offset)
+}
+
+/// Returns true if this field should be converted to f64 via scale/offset.
+/// Array fields and string fields are excluded.
+fn needs_scaling(field: &FitFieldDef, fit_types: &[FitType]) -> bool {
+    if field.is_array {
+        return false;
+    }
+    let base = resolve_base_type(&field.field_type, fit_types);
+    if base == "string" || base == "float32" || base == "float64" {
+        return false;
+    }
+    let (scale, offset) = field_scale_offset(field);
+    scale != 1.0 || offset != 0.0
+}
+
 fn generate_field_extractor(field: &FitFieldDef, fit_types: &[FitType]) -> TokenStream {
     let base = resolve_base_type(&field.field_type, fit_types);
     let (_rust_type, scalar_pat, array_pat) = base_type_tokens(base);
@@ -72,7 +98,18 @@ fn generate_field_extractor(field: &FitFieldDef, fit_types: &[FitType]) -> Token
     let def_num = field.field_def_num;
     let is_string = base == "string";
 
-    if field.is_array && !is_string {
+    if needs_scaling(field, fit_types) {
+        let (scale, offset) = field_scale_offset(field);
+        // Emit scale/offset as literals so they round-trip exactly.
+        let scale_lit = proc_macro2::Literal::f64_suffixed(scale);
+        let offset_lit = proc_macro2::Literal::f64_suffixed(offset);
+        quote! {
+            #field_ident: match msg.data(#def_num) {
+                Some(#scalar_pat) => Some(*v as f64 / #scale_lit - #offset_lit),
+                _ => None,
+            }
+        }
+    } else if field.is_array && !is_string {
         quote! {
             #field_ident: match msg.data(#def_num) {
                 Some(#array_pat) => Some(v.clone()),
@@ -101,7 +138,9 @@ fn generate_field_decl(field: &FitFieldDef, fit_types: &[FitType]) -> TokenStrea
     let (rust_type, _, _array_pat) = base_type_tokens(base);
     let field_ident = format_ident!("{}", sanitize_field_name(&field.name));
 
-    if field.is_array && base != "string" {
+    if needs_scaling(field, fit_types) {
+        quote! { pub #field_ident: Option<f64> }
+    } else if field.is_array && base != "string" {
         quote! { pub #field_ident: Option<Vec<#rust_type>> }
     } else {
         quote! { pub #field_ident: Option<#rust_type> }
